@@ -325,6 +325,9 @@
 
     const state = {
       status: "playing", // "playing" | "won" | "lost"
+      level: 1,
+      score: 0,
+      highestLane: 0,
       lives: MAX_LIVES,
       invulnTimer: 0,
       player: {
@@ -386,9 +389,18 @@
       livesEl.textContent = full + empty;
     }
 
+    function renderHud() {
+      levelEl.textContent = String(state.level);
+      scoreEl.textContent = String(state.score);
+      renderLives();
+    }
+
     function resetGame() {
       resetPlayer();
       state.status = "playing";
+      state.level = 1;
+      state.score = 0;
+      state.highestLane = 0;
       state.lives = MAX_LIVES;
       state.invulnTimer = 0;
       elapsedSeconds = 0;
@@ -396,7 +408,7 @@
       hitFlash = 0;
       hitMessageTimer = 0;
       timerEl.textContent = "00:00";
-      renderLives();
+      renderHud();
       instructionEl.classList.remove("hidden");
       overlayTitle.classList.remove("lost");
       winOverlay.classList.remove("visible");
