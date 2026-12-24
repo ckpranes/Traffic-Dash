@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traffic Dash — Tutorial</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      user-select: none;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 10px 16px;
+    }
+
+    .hud-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hud-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .timer-box {
+      text-align: right;
+    }
+
+    .timer-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .timer-value {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stage-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      background: #1e293b;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .instruction-banner {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .instruction-banner.hidden {
+      opacity: 0;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .overlay.visible {
+      display: flex;
+    }
+
+    .overlay-card {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 16px;
+      padding: 24px 28px;
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .overlay-card h2 {
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+      color: var(--success);
+    }
+
+    .overlay-card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .touch-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .touch-btn:active {
+      background: #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div>
+        <div class="hud-title">Traffic Dash — Tutorial</div>
+        <div class="hud-sub">Slow traffic &middot; Wide gaps &middot; No time limit</div>
+      </div>
+      <div class="hud-right">
+        <div class="timer-box">
+          <div class="timer-label">Time</div>
+          <div class="timer-value" id="timer">00:00</div>
+        </div>
+        <button class="btn" id="restartBtn" type="button">Restart</button>
+      </div>
+    </header>
+
+    <div class="stage-wrap">
+      <canvas id="game" width="720" height="460"></canvas>
+      <div class="instruction-banner" id="instruction">
+        Use Arrow Keys / WASD to reach the green zone
+      </div>
+      <div class="overlay" id="winOverlay">
+        <div class="overlay-card">
+          <h2>Tutorial Complete!</h2>
+          <p id="winSummary">You crossed safely in 00:00.</p>
+          <button class="btn" id="playAgainBtn" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-row" aria-label="On-screen movement controls">
+      <button class="touch-btn" data-dir="left" type="button">&larr; Left</button>
+      <button class="touch-btn" data-dir="up" type="button">&uarr; Up</button>
+      <button class="touch-btn" data-dir="down" type="button">&darr; Down</button>
+      <button class="touch-btn" data-dir="right" type="button">Right &rarr;</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const timerEl = document.getElementById("timer");
+    const instructionEl = document.getElementById("instruction");
+    const winOverlay = document.getElementById("winOverlay");
+    const winSummary = document.getElementById("winSummary");
+    const restartBtn = document.getElementById("restartBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    // Fixed geometry layout (deterministic every run)
+    const WIDTH = 720;
+    const HEIGHT = 460;
+    const GOAL_HEIGHT = 70;
+    const START_HEIGHT = 70;
+    const ROAD_TOP = GOAL_HEIGHT;
+    const ROAD_HEIGHT = HEIGHT - GOAL_HEIGHT - START_HEIGHT;
+    const LANE_COUNT = 4;
+    const LANE_HEIGHT = ROAD_HEIGHT / LANE_COUNT; // 80px each
+
+    const PLAYER_SIZE = 28;
+    const PLAYER_START = {
+      x: WIDTH / 2 - PLAYER_SIZE / 2,
+      y: HEIGHT - START_HEIGHT / 2 - PLAYER_SIZE / 2
+    };
+    const MOVE_STEP = 20;
+
+    // Slow traffic with wide, fixed gaps
+    const LANE_CONFIG = [
+      { dir: 1, speed: 58, carW: 76, carH: 40, gap: 260, color: "#38bdf8", count: 2 },
+      { dir: -1, speed: 50, carW: 84, carH: 40, gap: 290, color: "#fbbf24", count: 2 },
+      { dir: 1, speed: 46, carW: 72, carH: 40, gap: 300, color: "#a78bfa", count: 2 },
+      { dir: -1, speed: 54, carW: 80, carH: 40, gap: 280, color: "#fb7185", count: 2 }
+    ];
+
+    let player = { ...PLAYER_START };
+    let cars = [];
+    let elapsedSeconds = 0;
+    let hasMoved = false;
+    let finished = false;
+    let hitFlash = 0;
+    let lastTime = 0;
+
+    function buildFixedCars() {
+      cars = [];
+      LANE_CONFIG.forEach((lane, i) => {
+        const y = ROAD_TOP + i * LANE_HEIGHT + (LANE_HEIGHT - lane.carH) / 2;
+        const cycle = lane.carW + lane.gap;
+        for (let c = 0; c < lane.count; c++) {
+          const x = lane.dir === 1
+            ? c * cycle + 40
+            : WIDTH - (c * cycle + 120);
+          cars.push({
+            x,
+            y,
+            w: lane.carW,
+            h: lane.carH,
+            dir: lane.dir,
+            speed: lane.speed,
+            color: lane.color,
+            cycle
+          });
+        }
+      });
+    }
+
+    function formatTime(totalSeconds) {
+      const s = Math.floor(totalSeconds);
+      const mins = String(Math.floor(s / 60)).padStart(2, "0");
+      const secs = String(s % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function resetGame() {
+      player = { ...PLAYER_START };
+      elapsedSeconds = 0;
+      hasMoved = false;
+      finished = false;
+      hitFlash = 0;
+      timerEl.textContent = "00:00";
+      instructionEl.classList.remove("hidden");
+      winOverlay.classList.remove("visible");
+      buildFixedCars();
+    }
+
+    function movePlayer(dx, dy) {
+      if (finished) return;
+      hasMoved = true;
+      instructionEl.classList.add("hidden");
+
+      player.x = Math.max(8, Math.min(WIDTH - PLAYER_SIZE - 8, player.x + dx));
+      player.y = Math.max(8, Math.min(HEIGHT - PLAYER_SIZE - 8, player.y + dy));
+
+      if (player.y + PLAYER_SIZE / 2 < GOAL_HEIGHT) {
+        finished = true;
+        winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)}.`;
+        winOverlay.classList.add("visible");
+      }
+    }
+
+    function rectsOverlap(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function update(dt) {
+      if (!finished) {
+        elapsedSeconds += dt;
+        timerEl.textContent = formatTime(elapsedSeconds);
+      }
+
+      if (hitFlash > 0) {
+        hitFlash = Math.max(0, hitFlash - dt);
+      }
+
+      const playerBox = { x: player.x, y: player.y, w: PLAYER_SIZE, h: PLAYER_SIZE };
+
+      for (const car of cars) {
+        car.x += car.dir * car.speed * dt;
+        if (car.dir === 1 && car.x > WIDTH + 40) {
+          car.x = -car.w - 40;
+        } else if (car.dir === -1 && car.x + car.w < -40) {
+          car.x = WIDTH + 40;
+        }
+
+        if (!finished && rectsOverlap(playerBox, car)) {
+          // Gentle reset to start so the tutorial stays stress-free
+          player = { ...PLAYER_START };
+          hitFlash = 0.35;
+        }
+      }
+    }
+
+    function draw() {
+      // Goal zone (top)
+      ctx.fillStyle = "#14532d";
+      ctx.fillRect(0, 0, WIDTH, GOAL_HEIGHT);
+      ctx.fillStyle = "#86efac";
+      ctx.font = "600 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SAFE FINISH ZONE", WIDTH / 2, GOAL_HEIGHT / 2 + 5);
+
+      // Road background
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(0, ROAD_TOP, WIDTH, ROAD_HEIGHT);
+
+      // Dashed lane dividers (fixed geometry)
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([18, 18]);
+      for (let i = 1; i < LANE_COUNT; i++) {
+        const y = ROAD_TOP + i * LANE_HEIGHT;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WIDTH, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Start zone (bottom)
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, HEIGHT - START_HEIGHT, WIDTH, START_HEIGHT);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText("START", WIDTH / 2, HEIGHT - 12);
+
+      // Cars
+      for (const car of cars) {
+        ctx.fillStyle = car.color;
+        ctx.beginPath();
+        ctx.roundRect(car.x, car.y, car.w, car.h, 8);
+        ctx.fill();
+
+        // Windshield
+        ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+        const winX = car.dir === 1 ? car.x + car.w - 22 : car.x + 8;
+        ctx.beginPath();
+        ctx.roundRect(winX, car.y + 7, 14, car.h - 14, 3);
+        ctx.fill();
+      }
+
+      // Player
+      ctx.fillStyle = hitFlash > 0 ? "#f43f5e" : "#22c55e";
+      ctx.beginPath();
+      ctx.roundRect(player.x, player.y, PLAYER_SIZE, PLAYER_SIZE, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#ecfdf5";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+      }
+      switch (e.key) {
+        case "ArrowUp":
+        case "w":
+        case "W":
+          movePlayer(0, -MOVE_STEP);
+          break;
+        case "ArrowDown":
+        case "s":
+        case "S":
+          movePlayer(0, MOVE_STEP);
+          break;
+        case "ArrowLeft":
+        case "a":
+        case "A":
+          movePlayer(-MOVE_STEP, 0);
+          break;
+        case "ArrowRight":
+        case "d":
+        case "D":
+          movePlayer(MOVE_STEP, 0);
+          break;
+      }
+    });
+
+    document.querySelectorAll(".touch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dir = btn.dataset.dir;
+        if (dir === "up") movePlayer(0, -MOVE_STEP);
+        if (dir === "down") movePlayer(0, MOVE_STEP);
+        if (dir === "left") movePlayer(-MOVE_STEP, 0);
+        if (dir === "right") movePlayer(MOVE_STEP, 0);
+      });
+    });
+
+    restartBtn.addEventListener("click", resetGame);
+    playAgainBtn.addEventListener("click", resetGame);
+
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
