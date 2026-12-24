@@ -314,6 +314,9 @@
     ];
 
     const state = {
+      status: "playing", // "playing" | "won" | "lost"
+      lives: MAX_LIVES,
+      invulnTimer: 0,
       player: {
         x: PLAYER_START.x,
         y: PLAYER_START.y,
@@ -325,7 +328,6 @@
     let cars = [];
     let elapsedSeconds = 0;
     let hasMoved = false;
-    let finished = false;
     let hitFlash = 0;
     let hitMessageTimer = 0;
     let lastTime = 0;
@@ -368,21 +370,31 @@
       clearKeys();
     }
 
+    function renderLives() {
+      const full = "\u2665".repeat(Math.max(0, state.lives));
+      const empty = "\u2661".repeat(Math.max(0, MAX_LIVES - state.lives));
+      livesEl.textContent = full + empty;
+    }
+
     function resetGame() {
       resetPlayer();
+      state.status = "playing";
+      state.lives = MAX_LIVES;
+      state.invulnTimer = 0;
       elapsedSeconds = 0;
       hasMoved = false;
-      finished = false;
       hitFlash = 0;
       hitMessageTimer = 0;
       timerEl.textContent = "00:00";
+      renderLives();
       instructionEl.classList.remove("hidden");
+      overlayTitle.classList.remove("lost");
       winOverlay.classList.remove("visible");
       buildFixedCars();
     }
 
     function movePlayer(dx, dy) {
-      if (finished) return;
+      if (state.status !== "playing") return;
       hasMoved = true;
       instructionEl.classList.add("hidden");
 
@@ -395,8 +407,10 @@
       state.player.y = Math.max(8, Math.min(HEIGHT - state.player.h - 8, state.player.y + dy));
 
       if (state.player.y + state.player.h / 2 < GOAL_HEIGHT) {
-        finished = true;
-        winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)}.`;
+        state.status = "won";
+        overlayTitle.textContent = "Tutorial Complete!";
+        overlayTitle.classList.remove("lost");
+        winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)} with ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
         winOverlay.classList.add("visible");
       }
     }
@@ -411,7 +425,7 @@
     }
 
     function update(dt) {
-      if (!finished) {
+      if (state.status === "playing") {
         elapsedSeconds += dt;
         timerEl.textContent = formatTime(elapsedSeconds);
 
@@ -426,6 +440,9 @@
         }
       }
 
+      if (state.invulnTimer > 0) {
+        state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+      }
       if (hitFlash > 0) {
         hitFlash = Math.max(0, hitFlash - dt);
       }
@@ -448,11 +465,23 @@
           car.x = WIDTH + 40;
         }
 
-        if (!finished && rectsOverlap(playerBox, car)) {
-          // Gentle reset to start so the tutorial stays stress-free
-          resetPlayer();
+        if (state.status === "playing" && state.invulnTimer <= 0 && rectsOverlap(playerBox, car)) {
+          state.lives -= 1;
+          renderLives();
           hitFlash = 0.4;
-          hitMessageTimer = 1.1;
+
+          if (state.lives <= 0) {
+            state.status = "lost";
+            clearKeys();
+            overlayTitle.textContent = "Out of Lives";
+            overlayTitle.classList.add("lost");
+            winSummary.textContent = `You lasted ${formatTime(elapsedSeconds)}. Try again!`;
+            winOverlay.classList.add("visible");
+          } else {
+            resetPlayer();
+            state.invulnTimer = INVULN_DURATION;
+            hitMessageTimer = 1.1;
+          }
         }
       }
     }
@@ -570,6 +599,9 @@
       const hh = p.h / 2;
 
       ctx.save();
+      if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 10) % 2 === 0) {
+        ctx.globalAlpha = 0.4;
+      }
       ctx.translate(cx, cy);
       ctx.rotate(p.angle);
 
