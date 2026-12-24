@@ -275,14 +275,42 @@
     const restartBtn = document.getElementById("restartBtn");
     const playAgainBtn = document.getElementById("playAgainBtn");
 
-    // Fixed logical geometry layout (deterministic every run)
+    // Level configuration objects
+    const LEVELS = [
+      {
+        id: 1,
+        name: "Tutorial",
+        instruction: "Use Arrow Keys / WASD to reach the green zone",
+        timeLimit: null, // null = timer counts up with no time limit
+        lives: 3,
+        invulnDuration: 1.6,
+        hitboxInset: 4,
+        playerSpeed: 200,
+        goalHeight: 70,
+        startHeight: 70,
+        lanes: [
+          { dir: 1, speed: 58, carW: 76, carH: 40, gap: 260, color: "#38bdf8", count: 2, type: "sedan" },
+          { dir: -1, speed: 50, carW: 92, carH: 42, gap: 290, color: "#fbbf24", count: 2, type: "van" },
+          { dir: 1, speed: 46, carW: 72, carH: 38, gap: 300, color: "#a78bfa", count: 2, type: "sedan" },
+          { dir: -1, speed: 54, carW: 108, carH: 42, gap: 280, color: "#fb7185", count: 2, type: "truck" }
+        ]
+      }
+    ];
+
+    function getLevelConfig(levelNumber) {
+      return LEVELS[levelNumber - 1] || LEVELS[0];
+    }
+
+    let currentLevel = getLevelConfig(1);
+
+    // Fixed logical geometry layout (derived from currentLevel)
     const WIDTH = 720;
     const HEIGHT = 460;
-    const GOAL_HEIGHT = 70;
-    const START_HEIGHT = 70;
+    const GOAL_HEIGHT = currentLevel.goalHeight;
+    const START_HEIGHT = currentLevel.startHeight;
     const ROAD_TOP = GOAL_HEIGHT;
     const ROAD_HEIGHT = HEIGHT - GOAL_HEIGHT - START_HEIGHT;
-    const LANE_COUNT = 4;
+    const LANE_COUNT = currentLevel.lanes.length;
     const LANE_HEIGHT = ROAD_HEIGHT / LANE_COUNT; // 80px each
 
     const PLAYER_SIZE = 28;
@@ -293,10 +321,11 @@
       y: HEIGHT - START_HEIGHT / 2 - PLAYER_H / 2
     };
     const MOVE_STEP = 20;
-    const PLAYER_SPEED = 200; // px/s for smooth held-key movement
-    const HITBOX_INSET = 4; // slight forgiveness so grazing pixels don't trigger hits
-    const MAX_LIVES = 3;
-    const INVULN_DURATION = 1.6; // seconds of invulnerability after a hit
+    const PLAYER_SPEED = currentLevel.playerSpeed;
+    const HITBOX_INSET = currentLevel.hitboxInset;
+    const MAX_LIVES = currentLevel.lives;
+    const INVULN_DURATION = currentLevel.invulnDuration;
+    const LANE_CONFIG = currentLevel.lanes;
     const keys = {
       up: false,
       down: false,
@@ -315,13 +344,7 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
-    // Slow traffic with wide, fixed gaps (deterministic vehicle types)
-    const LANE_CONFIG = [
-      { dir: 1, speed: 58, carW: 76, carH: 40, gap: 260, color: "#38bdf8", count: 2, type: "sedan" },
-      { dir: -1, speed: 50, carW: 92, carH: 42, gap: 290, color: "#fbbf24", count: 2, type: "van" },
-      { dir: 1, speed: 46, carW: 72, carH: 38, gap: 300, color: "#a78bfa", count: 2, type: "sedan" },
-      { dir: -1, speed: 54, carW: 108, carH: 42, gap: 280, color: "#fb7185", count: 2, type: "truck" }
-    ];
+    // Traffic configuration comes from currentLevel.lanes (LANE_CONFIG)
 
     const state = {
       status: "playing", // "playing" | "won" | "lost"
