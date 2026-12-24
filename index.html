@@ -565,6 +565,26 @@
           const dy = (inputY / len) * PLAYER_SPEED * dt;
           movePlayer(dx, dy);
         }
+
+        // Changing traffic speeds with visible warning first
+        if (currentLevel.speedShift) {
+          const cfg = currentLevel.speedShift;
+          if (speedWarningTimer > 0) {
+            speedWarningTimer -= dt;
+            if (speedWarningTimer <= 0) {
+              speedWarningTimer = 0;
+              speedMultiplier = pendingMultiplier;
+              speedShiftTimer = cfg.interval;
+            }
+          } else {
+            speedShiftTimer -= dt;
+            if (speedShiftTimer <= 0) {
+              speedShiftIndex = (speedShiftIndex + 1) % cfg.multipliers.length;
+              pendingMultiplier = cfg.multipliers[speedShiftIndex];
+              speedWarningTimer = cfg.warnDuration;
+            }
+          }
+        }
       }
 
       if (state.invulnTimer > 0) {
@@ -585,7 +605,7 @@
       };
 
       for (const car of cars) {
-        car.x += car.dir * car.speed * dt;
+        car.x += car.dir * car.speed * speedMultiplier * dt;
         if (car.dir === 1 && car.x > WIDTH + 40) {
           car.x = -car.w - 40;
         } else if (car.dir === -1 && car.x + car.w < -40) {
@@ -701,6 +721,25 @@
 
       // Player car (reads position & facing from state.player)
       drawPlayerCar(state.player);
+
+      // Visible warning before traffic speed changes
+      if (speedWarningTimer > 0) {
+        const pulse = 0.7 + 0.3 * Math.sin(performance.now() * 0.02);
+        const label = pendingMultiplier > speedMultiplier
+          ? "! TRAFFIC SPEEDING UP !"
+          : "! TRAFFIC SLOWING DOWN !";
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = pendingMultiplier > speedMultiplier ? "#b45309" : "#0369a1";
+        ctx.beginPath();
+        ctx.roundRect(WIDTH / 2 - 125, ROAD_TOP + 10, 250, 28, 999);
+        ctx.fill();
+        ctx.fillStyle = "#fef9c3";
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, WIDTH / 2, ROAD_TOP + 28);
+        ctx.restore();
+      }
 
       // Brief on-canvas hit feedback
       if (hitMessageTimer > 0) {
