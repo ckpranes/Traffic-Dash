@@ -282,12 +282,12 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
-    // Slow traffic with wide, fixed gaps
+    // Slow traffic with wide, fixed gaps (deterministic vehicle types)
     const LANE_CONFIG = [
-      { dir: 1, speed: 58, carW: 76, carH: 40, gap: 260, color: "#38bdf8", count: 2 },
-      { dir: -1, speed: 50, carW: 84, carH: 40, gap: 290, color: "#fbbf24", count: 2 },
-      { dir: 1, speed: 46, carW: 72, carH: 40, gap: 300, color: "#a78bfa", count: 2 },
-      { dir: -1, speed: 54, carW: 80, carH: 40, gap: 280, color: "#fb7185", count: 2 }
+      { dir: 1, speed: 58, carW: 76, carH: 40, gap: 260, color: "#38bdf8", count: 2, type: "sedan" },
+      { dir: -1, speed: 50, carW: 92, carH: 42, gap: 290, color: "#fbbf24", count: 2, type: "van" },
+      { dir: 1, speed: 46, carW: 72, carH: 38, gap: 300, color: "#a78bfa", count: 2, type: "sedan" },
+      { dir: -1, speed: 54, carW: 108, carH: 42, gap: 280, color: "#fb7185", count: 2, type: "truck" }
     ];
 
     const state = {
