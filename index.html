@@ -298,8 +298,8 @@
       {
         id: 2,
         name: "City Rush",
-        instruction: "Level 2: Watch for speed-shift warnings · Score carried over!",
-        timeLimit: null,
+        instruction: "Level 2: Reach the green zone before time runs out!",
+        timeLimit: 45,
         lives: 3,
         invulnDuration: 1.4,
         hitboxInset: 4,
@@ -387,6 +387,7 @@
     let cars = [];
     let barriers = [];
     let elapsedSeconds = 0;
+    let remainingTime = 0;
     let hasMoved = false;
     let hitFlash = 0;
     let hitMessageTimer = 0;
@@ -478,7 +479,11 @@
       speedShiftTimer = currentLevel.speedShift ? currentLevel.speedShift.interval : 0;
       speedWarningTimer = 0;
       pendingMultiplier = 1;
-      timerEl.textContent = formatTime(elapsedSeconds);
+      remainingTime = currentLevel.timeLimit !== null ? currentLevel.timeLimit : 0;
+      timerEl.textContent = currentLevel.timeLimit !== null
+        ? formatTime(remainingTime)
+        : formatTime(elapsedSeconds);
+      timerEl.style.color = "";
       renderHud();
       instructionEl.textContent = currentLevel.instruction;
       instructionEl.classList.remove("hidden");
@@ -564,7 +569,11 @@
     function update(dt) {
       if (state.status === "playing") {
         elapsedSeconds += dt;
-        timerEl.textContent = formatTime(elapsedSeconds);
+        remainingTime = currentLevel.timeLimit !== null ? currentLevel.timeLimit : 0;
+      timerEl.textContent = currentLevel.timeLimit !== null
+        ? formatTime(remainingTime)
+        : formatTime(elapsedSeconds);
+      timerEl.style.color = "";
 
         // Smooth continuous arrow / WASD movement
         let inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
