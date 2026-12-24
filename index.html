@@ -421,6 +421,10 @@
       });
     }
 
+    function buildBarriers() {
+      barriers = (currentLevel.barriers || []).map((b) => ({ ...b }));
+    }
+
     function formatTime(totalSeconds) {
       const s = Math.floor(totalSeconds);
       const mins = String(Math.floor(s / 60)).padStart(2, "0");
@@ -481,6 +485,7 @@
       overlayTitle.classList.remove("lost");
       winOverlay.classList.remove("visible");
       buildFixedCars();
+      buildBarriers();
     }
 
     function resetGame() {
@@ -602,6 +607,38 @@
         hitMessageTimer = Math.max(0, hitMessageTimer - dt);
       }
 
+      // Update moving barriers and resolve solid collision against the player
+      for (const b of barriers) {
+        b.x += b.dir * b.speed * dt;
+        if (b.x <= b.minX) {
+          b.x = b.minX;
+          b.dir = 1;
+        } else if (b.x >= b.maxX) {
+          b.x = b.maxX;
+          b.dir = -1;
+        }
+
+        if (state.status === "playing") {
+          const p = state.player;
+          if (rectsOverlap(p, b)) {
+            const overlapLeft = p.x + p.w - b.x;
+            const overlapRight = b.x + b.w - p.x;
+            const overlapTop = p.y + p.h - b.y;
+            const overlapBottom = b.y + b.h - p.y;
+            const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+
+            if (minOverlap === overlapTop) p.y = b.y - p.h;
+            else if (minOverlap === overlapBottom) p.y = b.y + b.h;
+            else if (minOverlap === overlapLeft) p.x = b.x - p.w;
+            else p.x = b.x + b.w;
+
+            // Keep player clamped within screen bounds after push-out
+            p.x = Math.max(8, Math.min(WIDTH - p.w - 8, p.x));
+            p.y = Math.max(8, Math.min(HEIGHT - p.h - 8, p.y));
+          }
+        }
+      }
+
       const playerBox = {
         x: state.player.x + HITBOX_INSET,
         y: state.player.y + HITBOX_INSET,
@@ -718,6 +755,35 @@
       ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
       ctx.font = "700 12px system-ui, sans-serif";
       ctx.fillText("START ZONE", WIDTH / 2, HEIGHT - 10);
+
+      // Moving barriers (shifting geometry with solid collision)
+      for (const b of barriers) {
+        ctx.save();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+        ctx.fill();
+
+        // Hazard stripes
+        ctx.clip();
+        ctx.fillStyle = "#1e293b";
+        for (let sx = b.x - b.h; sx < b.x + b.w + b.h; sx += 20) {
+          ctx.beginPath();
+          ctx.moveTo(sx, b.y + b.h);
+          ctx.lineTo(sx + 8, b.y);
+          ctx.lineTo(sx + 16, b.y);
+          ctx.lineTo(sx + 8, b.y + b.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+        ctx.stroke();
+      }
 
       // Traffic vehicles
       for (const car of cars) {
