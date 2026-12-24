@@ -559,6 +559,12 @@
     function completeLevel() {
       state.status = "won";
       clearKeys();
+      spawnParticles(
+        state.player.x + state.player.w / 2,
+        state.player.y + state.player.h / 2,
+        ["#22c55e", "#86efac", "#fef08a", "#38bdf8"],
+        26
+      );
       const timeBonus = currentLevel.timeLimit !== null ? Math.ceil(remainingTime) * 10 : 0;
       state.score += 500 + state.lives * 100 + timeBonus;
       renderHud();
@@ -650,6 +656,16 @@
       if (hitMessageTimer > 0) {
         hitMessageTimer = Math.max(0, hitMessageTimer - dt);
       }
+      if (shakeTimer > 0) {
+        shakeTimer = Math.max(0, shakeTimer - dt);
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
 
       // Update moving barriers and resolve solid collision against the player
       for (const b of barriers) {
@@ -727,6 +743,13 @@
         }
 
         if (state.status === "playing" && state.invulnTimer <= 0 && rectsOverlap(playerBox, car)) {
+          spawnParticles(
+            state.player.x + state.player.w / 2,
+            state.player.y + state.player.h / 2,
+            ["#f43f5e", "#fbbf24", "#fff1f2"],
+            18
+          );
+          shakeTimer = 0.25;
           state.lives -= 1;
           renderLives();
           hitFlash = 0.4;
@@ -749,6 +772,12 @@
     }
 
     function draw() {
+      ctx.save();
+      if (shakeTimer > 0) {
+        const mag = 6 * (shakeTimer / 0.25);
+        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
       // Finish zone (top)
       ctx.fillStyle = "#14532d";
       ctx.fillRect(0, 0, WIDTH, GOAL_HEIGHT);
@@ -900,6 +929,16 @@
         ctx.fillText("Try again!", WIDTH / 2, HEIGHT - START_HEIGHT - 21);
         ctx.restore();
       }
+      // Particles (hit sparks & finish confetti)
+      for (const pt of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        ctx.restore();
+      }
+
+      ctx.restore();
     }
 
     function drawPlayerCar(p) {
