@@ -264,6 +264,7 @@
     };
     const MOVE_STEP = 20;
     const PLAYER_SPEED = 200; // px/s for smooth held-key movement
+    const HITBOX_INSET = 4; // slight forgiveness so grazing pixels don't trigger hits
     const keys = {
       up: false,
       down: false,
@@ -304,6 +305,7 @@
     let hasMoved = false;
     let finished = false;
     let hitFlash = 0;
+    let hitMessageTimer = 0;
     let lastTime = 0;
 
     function buildFixedCars() {
