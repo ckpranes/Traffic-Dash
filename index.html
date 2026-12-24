@@ -339,14 +339,20 @@
       return `${mins}:${secs}`;
     }
 
-    function resetGame() {
+    function resetPlayer() {
       state.player.x = PLAYER_START.x;
       state.player.y = PLAYER_START.y;
       state.player.angle = 0;
+      clearKeys();
+    }
+
+    function resetGame() {
+      resetPlayer();
       elapsedSeconds = 0;
       hasMoved = false;
       finished = false;
       hitFlash = 0;
+      hitMessageTimer = 0;
       timerEl.textContent = "00:00";
       instructionEl.classList.remove("hidden");
       winOverlay.classList.remove("visible");
@@ -401,12 +407,15 @@
       if (hitFlash > 0) {
         hitFlash = Math.max(0, hitFlash - dt);
       }
+      if (hitMessageTimer > 0) {
+        hitMessageTimer = Math.max(0, hitMessageTimer - dt);
+      }
 
       const playerBox = {
-        x: state.player.x,
-        y: state.player.y,
-        w: state.player.w,
-        h: state.player.h
+        x: state.player.x + HITBOX_INSET,
+        y: state.player.y + HITBOX_INSET,
+        w: state.player.w - HITBOX_INSET * 2,
+        h: state.player.h - HITBOX_INSET * 2
       };
 
       for (const car of cars) {
@@ -419,10 +428,9 @@
 
         if (!finished && rectsOverlap(playerBox, car)) {
           // Gentle reset to start so the tutorial stays stress-free
-          state.player.x = PLAYER_START.x;
-          state.player.y = PLAYER_START.y;
-          state.player.angle = 0;
-          hitFlash = 0.35;
+          resetPlayer();
+          hitFlash = 0.4;
+          hitMessageTimer = 1.1;
         }
       }
     }
@@ -515,6 +523,22 @@
 
       // Player car (reads position & facing from state.player)
       drawPlayerCar(state.player);
+
+      // Brief on-canvas hit feedback
+      if (hitMessageTimer > 0) {
+        const alpha = Math.min(1, hitMessageTimer / 0.35);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = "rgba(244, 63, 94, 0.92)";
+        ctx.beginPath();
+        ctx.roundRect(WIDTH / 2 - 58, HEIGHT - START_HEIGHT - 40, 116, 28, 999);
+        ctx.fill();
+        ctx.fillStyle = "#fff1f2";
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Try again!", WIDTH / 2, HEIGHT - START_HEIGHT - 21);
+        ctx.restore();
+      }
     }
 
     function drawPlayerCar(p) {
