@@ -406,13 +406,24 @@
       state.player.x = Math.max(8, Math.min(WIDTH - state.player.w - 8, state.player.x + dx));
       state.player.y = Math.max(8, Math.min(HEIGHT - state.player.h - 8, state.player.y + dy));
 
-      if (state.player.y + state.player.h / 2 < GOAL_HEIGHT) {
-        state.status = "won";
-        overlayTitle.textContent = "Tutorial Complete!";
-        overlayTitle.classList.remove("lost");
-        winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)} with ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
-        winOverlay.classList.add("visible");
+      checkFinishLine();
+    }
+
+    function checkFinishLine() {
+      if (state.status !== "playing") return;
+      const frontY = state.player.y;
+      if (frontY + state.player.h * 0.4 < GOAL_HEIGHT) {
+        completeLevel();
       }
+    }
+
+    function completeLevel() {
+      state.status = "won";
+      clearKeys();
+      overlayTitle.textContent = "Tutorial Complete!";
+      overlayTitle.classList.remove("lost");
+      winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)} with ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
+      winOverlay.classList.add("visible");
     }
 
     function rectsOverlap(a, b) {
