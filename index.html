@@ -715,7 +715,8 @@
             clearKeys();
             overlayTitle.textContent = "Out of Lives";
             overlayTitle.classList.add("lost");
-            winSummary.textContent = `You lasted ${formatTime(elapsedSeconds)}. Try again!`;
+            winSummary.textContent = `Final Score: ${state.score} · Reached Level ${state.level}.`;
+            playAgainBtn.textContent = "Play Again";
             winOverlay.classList.add("visible");
           } else {
             resetPlayer();
