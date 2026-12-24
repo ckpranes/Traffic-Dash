@@ -298,7 +298,7 @@
       {
         id: 2,
         name: "City Rush",
-        instruction: "Level 2: Faster traffic & tighter gaps · Score carried over!",
+        instruction: "Level 2: Watch for speed-shift warnings · Score carried over!",
         timeLimit: null,
         lives: 3,
         invulnDuration: 1.4,
@@ -306,6 +306,7 @@
         playerSpeed: 220,
         goalHeight: 70,
         startHeight: 70,
+        speedShift: { interval: 6.5, warnDuration: 1.6, multipliers: [1, 1.4, 0.75, 1.3] },
         lanes: [
           { dir: 1, speed: 95, carW: 78, carH: 38, gap: 205, color: "#38bdf8", count: 3, type: "sedan" },
           { dir: -1, speed: 82, carW: 94, carH: 40, gap: 230, color: "#fbbf24", count: 2, type: "van" },
@@ -384,6 +385,11 @@
     let hasMoved = false;
     let hitFlash = 0;
     let hitMessageTimer = 0;
+    let speedMultiplier = 1;
+    let speedShiftIndex = 0;
+    let speedShiftTimer = 0;
+    let speedWarningTimer = 0;
+    let pendingMultiplier = 1;
     let lastTime = 0;
 
     function buildFixedCars() {
@@ -458,6 +464,11 @@
       hasMoved = false;
       hitFlash = 0;
       hitMessageTimer = 0;
+      speedMultiplier = 1;
+      speedShiftIndex = 0;
+      speedShiftTimer = currentLevel.speedShift ? currentLevel.speedShift.interval : 0;
+      speedWarningTimer = 0;
+      pendingMultiplier = 1;
       timerEl.textContent = formatTime(elapsedSeconds);
       renderHud();
       instructionEl.textContent = currentLevel.instruction;
