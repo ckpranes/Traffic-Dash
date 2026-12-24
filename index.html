@@ -220,6 +220,14 @@
       </div>
       <div class="hud-right">
         <div class="lives-box">
+          <div class="timer-label">Level</div>
+          <div class="timer-value" id="level">1</div>
+        </div>
+        <div class="lives-box">
+          <div class="timer-label">Score</div>
+          <div class="timer-value" id="score">0</div>
+        </div>
+        <div class="lives-box">
           <div class="timer-label">Lives</div>
           <div class="lives-value" id="lives">&#9829;&#9829;&#9829;</div>
         </div>
@@ -257,6 +265,8 @@
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
     const timerEl = document.getElementById("timer");
+    const levelEl = document.getElementById("level");
+    const scoreEl = document.getElementById("score");
     const livesEl = document.getElementById("lives");
     const instructionEl = document.getElementById("instruction");
     const winOverlay = document.getElementById("winOverlay");
