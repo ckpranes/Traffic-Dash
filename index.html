@@ -626,15 +626,43 @@
             const overlapTop = p.y + p.h - b.y;
             const overlapBottom = b.y + b.h - p.y;
             const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+            const pushAbove = () => { p.y = b.y - p.h; };
+            const pushBelow = () => { p.y = b.y + b.h; };
 
-            if (minOverlap === overlapTop) p.y = b.y - p.h;
-            else if (minOverlap === overlapBottom) p.y = b.y + b.h;
-            else if (minOverlap === overlapLeft) p.x = b.x - p.w;
-            else p.x = b.x + b.w;
+            if (minOverlap === overlapTop) {
+              pushAbove();
+            } else if (minOverlap === overlapBottom) {
+              pushBelow();
+            } else if (minOverlap === overlapLeft) {
+              const targetX = b.x - p.w;
+              if (targetX < 8) {
+                // Never pin against left screen edge: pop cleanly to the nearer vertical side
+                overlapTop <= overlapBottom ? pushAbove() : pushBelow();
+              } else {
+                p.x = targetX;
+              }
+            } else {
+              const targetX = b.x + b.w;
+              if (targetX > WIDTH - p.w - 8) {
+                // Never pin against right screen edge: pop cleanly to the nearer vertical side
+                overlapTop <= overlapBottom ? pushAbove() : pushBelow();
+              } else {
+                p.x = targetX;
+              }
+            }
 
             // Keep player clamped within screen bounds after push-out
             p.x = Math.max(8, Math.min(WIDTH - p.w - 8, p.x));
             p.y = Math.max(8, Math.min(HEIGHT - p.h - 8, p.y));
+
+            // Final anti-overlap safety check
+            if (rectsOverlap(p, b)) {
+              const roomAbove = b.y - p.h >= 8;
+              const roomBelow = b.y + b.h <= HEIGHT - p.h - 8;
+              if (overlapTop <= overlapBottom && roomAbove) pushAbove();
+              else if (roomBelow) pushBelow();
+              else if (roomAbove) pushAbove();
+            }
           }
         }
       }
