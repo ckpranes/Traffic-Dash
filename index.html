@@ -256,9 +256,11 @@
     const LANE_HEIGHT = ROAD_HEIGHT / LANE_COUNT; // 80px each
 
     const PLAYER_SIZE = 28;
+    const PLAYER_W = 28;
+    const PLAYER_H = 44;
     const PLAYER_START = {
-      x: WIDTH / 2 - PLAYER_SIZE / 2,
-      y: HEIGHT - START_HEIGHT / 2 - PLAYER_SIZE / 2
+      x: WIDTH / 2 - PLAYER_W / 2,
+      y: HEIGHT - START_HEIGHT / 2 - PLAYER_H / 2
     };
     const MOVE_STEP = 20;
 
@@ -281,7 +283,15 @@
       { dir: -1, speed: 54, carW: 80, carH: 40, gap: 280, color: "#fb7185", count: 2 }
     ];
 
-    let player = { ...PLAYER_START };
+    const state = {
+      player: {
+        x: PLAYER_START.x,
+        y: PLAYER_START.y,
+        w: PLAYER_W,
+        h: PLAYER_H,
+        angle: 0 // 0 = facing up
+      }
+    };
     let cars = [];
     let elapsedSeconds = 0;
     let hasMoved = false;
@@ -320,7 +330,9 @@
     }
 
     function resetGame() {
-      player = { ...PLAYER_START };
+      state.player.x = PLAYER_START.x;
+      state.player.y = PLAYER_START.y;
+      state.player.angle = 0;
       elapsedSeconds = 0;
       hasMoved = false;
       finished = false;
@@ -336,10 +348,15 @@
       hasMoved = true;
       instructionEl.classList.add("hidden");
 
-      player.x = Math.max(8, Math.min(WIDTH - PLAYER_SIZE - 8, player.x + dx));
-      player.y = Math.max(8, Math.min(HEIGHT - PLAYER_SIZE - 8, player.y + dy));
+      if (dy < 0) state.player.angle = 0;
+      else if (dy > 0) state.player.angle = Math.PI;
+      else if (dx < 0) state.player.angle = -Math.PI / 2;
+      else if (dx > 0) state.player.angle = Math.PI / 2;
 
-      if (player.y + PLAYER_SIZE / 2 < GOAL_HEIGHT) {
+      state.player.x = Math.max(8, Math.min(WIDTH - state.player.w - 8, state.player.x + dx));
+      state.player.y = Math.max(8, Math.min(HEIGHT - state.player.h - 8, state.player.y + dy));
+
+      if (state.player.y + state.player.h / 2 < GOAL_HEIGHT) {
         finished = true;
         winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)}.`;
         winOverlay.classList.add("visible");
@@ -365,7 +382,12 @@
         hitFlash = Math.max(0, hitFlash - dt);
       }
 
-      const playerBox = { x: player.x, y: player.y, w: PLAYER_SIZE, h: PLAYER_SIZE };
+      const playerBox = {
+        x: state.player.x,
+        y: state.player.y,
+        w: state.player.w,
+        h: state.player.h
+      };
 
       for (const car of cars) {
         car.x += car.dir * car.speed * dt;
@@ -377,7 +399,9 @@
 
         if (!finished && rectsOverlap(playerBox, car)) {
           // Gentle reset to start so the tutorial stays stress-free
-          player = { ...PLAYER_START };
+          state.player.x = PLAYER_START.x;
+          state.player.y = PLAYER_START.y;
+          state.player.angle = 0;
           hitFlash = 0.35;
         }
       }
@@ -455,8 +479,8 @@
       ctx.strokeRect(
         PLAYER_START.x - 6,
         PLAYER_START.y - 6,
-        PLAYER_SIZE + 12,
-        PLAYER_SIZE + 12
+        PLAYER_W + 12,
+        PLAYER_H + 12
       );
       ctx.setLineDash([]);
 
@@ -479,14 +503,64 @@
         ctx.fill();
       }
 
-      // Player
+      // Player car (reads position & facing from state.player)
+      drawPlayerCar(state.player);
+    }
+
+    function drawPlayerCar(p) {
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      const hw = p.w / 2;
+      const hh = p.h / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(p.angle);
+
+      // Tires
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(-hw - 2, -hh + 6, 4, 10);
+      ctx.fillRect(hw - 2, -hh + 6, 4, 10);
+      ctx.fillRect(-hw - 2, hh - 16, 4, 10);
+      ctx.fillRect(hw - 2, hh - 16, 4, 10);
+
+      // Car body
       ctx.fillStyle = hitFlash > 0 ? "#f43f5e" : "#22c55e";
       ctx.beginPath();
-      ctx.roundRect(player.x, player.y, PLAYER_SIZE, PLAYER_SIZE, 6);
+      ctx.roundRect(-hw, -hh, p.w, p.h, 7);
       ctx.fill();
       ctx.strokeStyle = "#ecfdf5";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      // Cabin / roof
+      ctx.fillStyle = hitFlash > 0 ? "#be123c" : "#15803d";
+      ctx.beginPath();
+      ctx.roundRect(-hw + 4, -hh + 12, p.w - 8, p.h - 24, 4);
+      ctx.fill();
+
+      // Front windshield
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.beginPath();
+      ctx.roundRect(-hw + 5, -hh + 9, p.w - 10, 7, 2);
+      ctx.fill();
+
+      // Rear window
+      ctx.beginPath();
+      ctx.roundRect(-hw + 6, hh - 14, p.w - 12, 5, 2);
+      ctx.fill();
+
+      // Headlights
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(-hw + 4, -hh + 1, 5, 3);
+      ctx.fillRect(hw - 9, -hh + 1, 5, 3);
+
+      // Taillights
+      ctx.fillStyle = "#fb7185";
+      ctx.fillRect(-hw + 4, hh - 4, 5, 3);
+      ctx.fillRect(hw - 9, hh - 4, 5, 3);
+
+      ctx.restore();
     }
 
     const MAX_DT = 0.05;
