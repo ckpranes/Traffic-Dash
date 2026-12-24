@@ -436,26 +436,39 @@
       renderLives();
     }
 
-    function resetGame() {
+    function startLevel(levelNumber, { keepScore = false } = {}) {
+      currentLevel = getLevelConfig(levelNumber);
+      PLAYER_SPEED = currentLevel.playerSpeed;
+      HITBOX_INSET = currentLevel.hitboxInset;
+      MAX_LIVES = currentLevel.lives;
+      INVULN_DURATION = currentLevel.invulnDuration;
+      LANE_CONFIG = currentLevel.lanes;
+
       resetPlayer();
       state.status = "playing";
-      state.level = 1;
-      state.score = 0;
+      state.level = currentLevel.id;
+      if (!keepScore) {
+        state.score = 0;
+        state.lives = MAX_LIVES;
+        elapsedSeconds = 0;
+      }
       state.highestLane = 0;
-      state.lives = MAX_LIVES;
       state.invulnTimer = 0;
-      elapsedSeconds = 0;
       lastTime = 0;
       hasMoved = false;
       hitFlash = 0;
       hitMessageTimer = 0;
-      timerEl.textContent = "00:00";
+      timerEl.textContent = formatTime(elapsedSeconds);
       renderHud();
       instructionEl.textContent = currentLevel.instruction;
       instructionEl.classList.remove("hidden");
       overlayTitle.classList.remove("lost");
       winOverlay.classList.remove("visible");
       buildFixedCars();
+    }
+
+    function resetGame() {
+      startLevel(1, { keepScore: false });
     }
 
     function movePlayer(dx, dy) {
@@ -501,9 +514,20 @@
       clearKeys();
       state.score += 500 + state.lives * 100;
       renderHud();
-      overlayTitle.textContent = "Tutorial Complete!";
-      overlayTitle.classList.remove("lost");
-      winSummary.textContent = `Score: ${state.score} · Time: ${formatTime(elapsedSeconds)} · ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
+
+      const hasNextLevel = state.level < LEVELS.length;
+      if (hasNextLevel) {
+        const nextLevel = getLevelConfig(state.level + 1);
+        overlayTitle.textContent = `Level ${state.level} Complete!`;
+        overlayTitle.classList.remove("lost");
+        winSummary.textContent = `Score: ${state.score} carried over · Up next: Level ${nextLevel.id} (${nextLevel.name}).`;
+        playAgainBtn.textContent = `Start Level ${nextLevel.id}`;
+      } else {
+        overlayTitle.textContent = "All Levels Complete!";
+        overlayTitle.classList.remove("lost");
+        winSummary.textContent = `Final Score: ${state.score} · Time: ${formatTime(elapsedSeconds)} · ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
+        playAgainBtn.textContent = "Play Again";
+      }
       winOverlay.classList.add("visible");
     }
 
@@ -881,7 +905,13 @@
     });
 
     restartBtn.addEventListener("click", resetGame);
-    playAgainBtn.addEventListener("click", resetGame);
+    playAgainBtn.addEventListener("click", () => {
+      if (state.status === "won" && state.level < LEVELS.length) {
+        startLevel(state.level + 1, { keepScore: true });
+      } else {
+        resetGame();
+      }
+    });
 
     resetGame();
     rafId = requestAnimationFrame(loop);
