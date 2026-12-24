@@ -538,7 +538,8 @@
     function completeLevel() {
       state.status = "won";
       clearKeys();
-      state.score += 500 + state.lives * 100;
+      const timeBonus = currentLevel.timeLimit !== null ? Math.ceil(remainingTime) * 10 : 0;
+      state.score += 500 + state.lives * 100 + timeBonus;
       renderHud();
 
       const hasNextLevel = state.level < LEVELS.length;
@@ -551,7 +552,8 @@
       } else {
         overlayTitle.textContent = "All Levels Complete!";
         overlayTitle.classList.remove("lost");
-        winSummary.textContent = `Final Score: ${state.score} · Time: ${formatTime(elapsedSeconds)} · ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
+        const bonusNote = timeBonus > 0 ? ` (includes +${timeBonus} time bonus)` : "";
+        winSummary.textContent = `Final Score: ${state.score}${bonusNote} · ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
         playAgainBtn.textContent = "Play Again";
       }
       winOverlay.classList.add("visible");
@@ -568,12 +570,24 @@
 
     function update(dt) {
       if (state.status === "playing") {
-        elapsedSeconds += dt;
-        remainingTime = currentLevel.timeLimit !== null ? currentLevel.timeLimit : 0;
-      timerEl.textContent = currentLevel.timeLimit !== null
-        ? formatTime(remainingTime)
-        : formatTime(elapsedSeconds);
-      timerEl.style.color = "";
+        if (currentLevel.timeLimit !== null) {
+          remainingTime = Math.max(0, remainingTime - dt);
+          timerEl.textContent = formatTime(Math.ceil(remainingTime));
+          timerEl.style.color = remainingTime <= 10 ? "var(--danger)" : "";
+          if (remainingTime <= 0) {
+            state.status = "lost";
+            clearKeys();
+            overlayTitle.textContent = "Time's Up!";
+            overlayTitle.classList.add("lost");
+            winSummary.textContent = `Out of time on Level ${state.level}. Score: ${state.score}.`;
+            playAgainBtn.textContent = "Play Again";
+            winOverlay.classList.add("visible");
+          }
+        } else {
+          elapsedSeconds += dt;
+          timerEl.textContent = formatTime(elapsedSeconds);
+          timerEl.style.color = "";
+        }
 
         // Smooth continuous arrow / WASD movement
         let inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
