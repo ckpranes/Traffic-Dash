@@ -235,7 +235,7 @@
           <div class="timer-label">Time</div>
           <div class="timer-value" id="timer">00:00</div>
         </div>
-        <button class="btn" id="restartBtn" type="button">Restart</button>
+        <button class="btn" id="restartBtn" type="button">Restart (R)</button>
       </div>
     </header>
 
@@ -404,6 +404,7 @@
       state.lives = MAX_LIVES;
       state.invulnTimer = 0;
       elapsedSeconds = 0;
+      lastTime = 0;
       hasMoved = false;
       hitFlash = 0;
       hitMessageTimer = 0;
@@ -816,7 +817,14 @@
       keys.right = false;
     }
 
-    window.addEventListener("keydown", (e) => setKeyState(e.key, true, e));
+    window.addEventListener("keydown", (e) => {
+      if ((e.key === "r" || e.key === "R") && !e.repeat) {
+        e.preventDefault();
+        resetGame();
+        return;
+      }
+      setKeyState(e.key, true, e);
+    });
     window.addEventListener("keyup", (e) => setKeyState(e.key, false, e));
     window.addEventListener("blur", clearKeys);
 
