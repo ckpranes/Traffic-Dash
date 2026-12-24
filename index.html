@@ -433,6 +433,7 @@
       hitMessageTimer = 0;
       timerEl.textContent = "00:00";
       renderHud();
+      instructionEl.textContent = currentLevel.instruction;
       instructionEl.classList.remove("hidden");
       overlayTitle.classList.remove("lost");
       winOverlay.classList.remove("visible");
