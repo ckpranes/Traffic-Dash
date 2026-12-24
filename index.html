@@ -391,6 +391,8 @@
     let hasMoved = false;
     let hitFlash = 0;
     let hitMessageTimer = 0;
+    let shakeTimer = 0;
+    let particles = [];
     let speedMultiplier = 1;
     let speedShiftIndex = 0;
     let speedShiftTimer = 0;
@@ -424,6 +426,23 @@
 
     function buildBarriers() {
       barriers = (currentLevel.barriers || []).map((b) => ({ ...b }));
+    }
+
+    function spawnParticles(x, y, colors, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 60 + Math.random() * 140;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 3 + Math.random() * 3,
+          color: colors[i % colors.length],
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8
+        });
+      }
     }
 
     function formatTime(totalSeconds) {
