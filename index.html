@@ -263,6 +263,13 @@
       y: HEIGHT - START_HEIGHT / 2 - PLAYER_H / 2
     };
     const MOVE_STEP = 20;
+    const PLAYER_SPEED = 200; // px/s for smooth held-key movement
+    const keys = {
+      up: false,
+      down: false,
+      left: false,
+      right: false
+    };
 
     // HiDPI / responsive canvas scaling
     let dpr = 1;
@@ -376,6 +383,16 @@
       if (!finished) {
         elapsedSeconds += dt;
         timerEl.textContent = formatTime(elapsedSeconds);
+
+        // Smooth continuous arrow / WASD movement
+        let inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        let inputY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+        if (inputX !== 0 || inputY !== 0) {
+          const len = Math.hypot(inputX, inputY);
+          const dx = (inputX / len) * PLAYER_SPEED * dt;
+          const dy = (inputY / len) * PLAYER_SPEED * dt;
+          movePlayer(dx, dy);
+        }
       }
 
       if (hitFlash > 0) {
@@ -587,33 +604,45 @@
       }
     });
 
-    window.addEventListener("keydown", (e) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-        e.preventDefault();
-      }
-      switch (e.key) {
+    function setKeyState(key, isDown, event) {
+      switch (key) {
         case "ArrowUp":
         case "w":
         case "W":
-          movePlayer(0, -MOVE_STEP);
+          if (event) event.preventDefault();
+          keys.up = isDown;
           break;
         case "ArrowDown":
         case "s":
         case "S":
-          movePlayer(0, MOVE_STEP);
+          if (event) event.preventDefault();
+          keys.down = isDown;
           break;
         case "ArrowLeft":
         case "a":
         case "A":
-          movePlayer(-MOVE_STEP, 0);
+          if (event) event.preventDefault();
+          keys.left = isDown;
           break;
         case "ArrowRight":
         case "d":
         case "D":
-          movePlayer(MOVE_STEP, 0);
+          if (event) event.preventDefault();
+          keys.right = isDown;
           break;
       }
-    });
+    }
+
+    function clearKeys() {
+      keys.up = false;
+      keys.down = false;
+      keys.left = false;
+      keys.right = false;
+    }
+
+    window.addEventListener("keydown", (e) => setKeyState(e.key, true, e));
+    window.addEventListener("keyup", (e) => setKeyState(e.key, false, e));
+    window.addEventListener("blur", clearKeys);
 
     document.querySelectorAll(".touch-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
