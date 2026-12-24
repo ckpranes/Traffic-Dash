@@ -323,6 +323,7 @@
             dir: lane.dir,
             speed: lane.speed,
             color: lane.color,
+            type: lane.type,
             cycle
           });
         }
@@ -505,19 +506,9 @@
       ctx.font = "700 12px system-ui, sans-serif";
       ctx.fillText("START ZONE", WIDTH / 2, HEIGHT - 10);
 
-      // Cars
+      // Traffic vehicles
       for (const car of cars) {
-        ctx.fillStyle = car.color;
-        ctx.beginPath();
-        ctx.roundRect(car.x, car.y, car.w, car.h, 8);
-        ctx.fill();
-
-        // Windshield
-        ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
-        const winX = car.dir === 1 ? car.x + car.w - 22 : car.x + 8;
-        ctx.beginPath();
-        ctx.roundRect(winX, car.y + 7, 14, car.h - 14, 3);
-        ctx.fill();
+        drawTrafficVehicle(car);
       }
 
       // Player car (reads position & facing from state.player)
@@ -578,6 +569,62 @@
       ctx.fillRect(hw - 9, hh - 4, 5, 3);
 
       ctx.restore();
+    }
+
+    function drawTrafficVehicle(car) {
+      const { x, y, w, h, dir, color, type } = car;
+
+      // Tires
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(x + 10, y - 2, 12, 4);
+      ctx.fillRect(x + w - 22, y - 2, 12, 4);
+      ctx.fillRect(x + 10, y + h - 2, 12, 4);
+      ctx.fillRect(x + w - 22, y + h - 2, 12, 4);
+
+      // Main body
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, type === "truck" ? 5 : 8);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      if (type === "truck") {
+        // Cargo bed shading
+        const bedW = w * 0.66;
+        const bedX = dir === 1 ? x + 4 : x + w - bedW - 4;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+        ctx.beginPath();
+        ctx.roundRect(bedX, y + 4, bedW, h - 8, 3);
+        ctx.fill();
+      } else {
+        // Roof panel for sedan / van
+        const roofInset = type === "van" ? 12 : 18;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+        ctx.beginPath();
+        ctx.roundRect(x + roofInset, y + 6, w - roofInset * 2, h - 12, 4);
+        ctx.fill();
+      }
+
+      // Windshield (faces direction of travel)
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      const winX = dir === 1 ? x + w - 22 : x + 8;
+      ctx.beginPath();
+      ctx.roundRect(winX, y + 6, 14, h - 12, 3);
+      ctx.fill();
+
+      // Headlights & taillights
+      const frontX = dir === 1 ? x + w - 4 : x;
+      const rearX = dir === 1 ? x : x + w - 4;
+
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(frontX, y + 5, 4, 7);
+      ctx.fillRect(frontX, y + h - 12, 4, 7);
+
+      ctx.fillStyle = "#fb7185";
+      ctx.fillRect(rearX, y + 6, 4, 6);
+      ctx.fillRect(rearX, y + h - 12, 4, 6);
     }
 
     const MAX_DT = 0.05;
