@@ -159,6 +159,20 @@
       margin-bottom: 18px;
     }
 
+    .lives-box {
+      text-align: right;
+    }
+
+    .lives-value {
+      font-size: 1.05rem;
+      letter-spacing: 0.1em;
+      color: var(--danger);
+    }
+
+    .overlay-card h2.lost {
+      color: var(--danger);
+    }
+
     .btn {
       appearance: none;
       border: none;
@@ -205,6 +219,10 @@
         <div class="hud-sub">Slow traffic &middot; Wide gaps &middot; No time limit</div>
       </div>
       <div class="hud-right">
+        <div class="lives-box">
+          <div class="timer-label">Lives</div>
+          <div class="lives-value" id="lives">&#9829;&#9829;&#9829;</div>
+        </div>
         <div class="timer-box">
           <div class="timer-label">Time</div>
           <div class="timer-value" id="timer">00:00</div>
@@ -220,7 +238,7 @@
       </div>
       <div class="overlay" id="winOverlay">
         <div class="overlay-card">
-          <h2>Tutorial Complete!</h2>
+          <h2 id="overlayTitle">Tutorial Complete!</h2>
           <p id="winSummary">You crossed safely in 00:00.</p>
           <button class="btn" id="playAgainBtn" type="button">Play Again</button>
         </div>
@@ -239,8 +257,10 @@
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
     const timerEl = document.getElementById("timer");
+    const livesEl = document.getElementById("lives");
     const instructionEl = document.getElementById("instruction");
     const winOverlay = document.getElementById("winOverlay");
+    const overlayTitle = document.getElementById("overlayTitle");
     const winSummary = document.getElementById("winSummary");
     const restartBtn = document.getElementById("restartBtn");
     const playAgainBtn = document.getElementById("playAgainBtn");
@@ -265,6 +285,8 @@
     const MOVE_STEP = 20;
     const PLAYER_SPEED = 200; // px/s for smooth held-key movement
     const HITBOX_INSET = 4; // slight forgiveness so grazing pixels don't trigger hits
+    const MAX_LIVES = 3;
+    const INVULN_DURATION = 1.6; // seconds of invulnerability after a hit
     const keys = {
       up: false,
       down: false,
