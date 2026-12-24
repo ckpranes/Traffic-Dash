@@ -428,6 +428,20 @@
       state.player.x = Math.max(8, Math.min(WIDTH - state.player.w - 8, state.player.x + dx));
       state.player.y = Math.max(8, Math.min(HEIGHT - state.player.h - 8, state.player.y + dy));
 
+      // Award points for clearing new lanes toward the finish zone
+      const centerY = state.player.y + state.player.h / 2;
+      if (centerY < ROAD_TOP + ROAD_HEIGHT) {
+        const lanesCleared = Math.min(
+          LANE_COUNT,
+          Math.floor((ROAD_TOP + ROAD_HEIGHT - centerY) / LANE_HEIGHT) + 1
+        );
+        if (lanesCleared > state.highestLane) {
+          state.score += (lanesCleared - state.highestLane) * 100;
+          state.highestLane = lanesCleared;
+          scoreEl.textContent = String(state.score);
+        }
+      }
+
       checkFinishLine();
     }
 
@@ -442,9 +456,11 @@
     function completeLevel() {
       state.status = "won";
       clearKeys();
+      state.score += 500 + state.lives * 100;
+      renderHud();
       overlayTitle.textContent = "Tutorial Complete!";
       overlayTitle.classList.remove("lost");
-      winSummary.textContent = `You crossed safely in ${formatTime(elapsedSeconds)} with ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
+      winSummary.textContent = `Score: ${state.score} · Time: ${formatTime(elapsedSeconds)} · ${state.lives} ${state.lives === 1 ? "life" : "lives"} left.`;
       winOverlay.classList.add("visible");
     }
 
