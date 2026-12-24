@@ -384,17 +384,47 @@
     }
 
     function draw() {
-      // Goal zone (top)
+      // Finish zone (top)
       ctx.fillStyle = "#14532d";
       ctx.fillRect(0, 0, WIDTH, GOAL_HEIGHT);
-      ctx.fillStyle = "#86efac";
-      ctx.font = "600 14px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("SAFE FINISH ZONE", WIDTH / 2, GOAL_HEIGHT / 2 + 5);
 
-      // Road background
-      ctx.fillStyle = "#1f2937";
-      ctx.fillRect(0, ROAD_TOP, WIDTH, ROAD_HEIGHT);
+      // Subtle finish zone border stripes (checkered edge)
+      const checkerSize = 14;
+      for (let x = 0; x < WIDTH; x += checkerSize) {
+        const isLight = Math.floor(x / checkerSize) % 2 === 0;
+        ctx.fillStyle = isLight ? "rgba(255, 255, 255, 0.85)" : "rgba(15, 23, 42, 0.85)";
+        ctx.fillRect(x, GOAL_HEIGHT - 8, checkerSize, 8);
+      }
+
+      ctx.fillStyle = "#86efac";
+      ctx.font = "700 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SAFE FINISH ZONE", WIDTH / 2, (GOAL_HEIGHT - 8) / 2 + 5);
+
+      // Road background with subtle alternating lane bands
+      for (let i = 0; i < LANE_COUNT; i++) {
+        const y = ROAD_TOP + i * LANE_HEIGHT;
+        ctx.fillStyle = i % 2 === 0 ? "#1f2937" : "#243041";
+        ctx.fillRect(0, y, WIDTH, LANE_HEIGHT);
+
+        // Subtle directional chevron cue for each lane
+        const dir = LANE_CONFIG[i].dir;
+        const centerY = y + LANE_HEIGHT / 2;
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+        ctx.lineWidth = 3;
+        for (let x = 90; x < WIDTH; x += 180) {
+          ctx.beginPath();
+          ctx.moveTo(x - dir * 8, centerY - 10);
+          ctx.lineTo(x + dir * 8, centerY);
+          ctx.lineTo(x - dir * 8, centerY + 10);
+          ctx.stroke();
+        }
+      }
+
+      // Road shoulder curbs
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(0, ROAD_TOP, WIDTH, 3);
+      ctx.fillRect(0, ROAD_TOP + ROAD_HEIGHT - 3, WIDTH, 3);
 
       // Dashed lane dividers (fixed geometry)
       ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
@@ -410,11 +440,29 @@
       ctx.setLineDash([]);
 
       // Start zone (bottom)
+      const startTop = HEIGHT - START_HEIGHT;
       ctx.fillStyle = "#1e293b";
-      ctx.fillRect(0, HEIGHT - START_HEIGHT, WIDTH, START_HEIGHT);
-      ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
-      ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillText("START", WIDTH / 2, HEIGHT - 12);
+      ctx.fillRect(0, startTop, WIDTH, START_HEIGHT);
+
+      // Start curb highlight
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(0, startTop, WIDTH, 3);
+
+      // Spawn pad marker
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(
+        PLAYER_START.x - 6,
+        PLAYER_START.y - 6,
+        PLAYER_SIZE + 12,
+        PLAYER_SIZE + 12
+      );
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText("START ZONE", WIDTH / 2, HEIGHT - 10);
 
       // Cars
       for (const car of cars) {
