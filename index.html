@@ -245,7 +245,7 @@
     const restartBtn = document.getElementById("restartBtn");
     const playAgainBtn = document.getElementById("playAgainBtn");
 
-    // Fixed geometry layout (deterministic every run)
+    // Fixed logical geometry layout (deterministic every run)
     const WIDTH = 720;
     const HEIGHT = 460;
     const GOAL_HEIGHT = 70;
@@ -261,6 +261,17 @@
       y: HEIGHT - START_HEIGHT / 2 - PLAYER_SIZE / 2
     };
     const MOVE_STEP = 20;
+
+    // HiDPI / responsive canvas scaling
+    let dpr = 1;
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(WIDTH * dpr);
+      canvas.height = Math.round(HEIGHT * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
 
     // Slow traffic with wide, fixed gaps
     const LANE_CONFIG = [
@@ -430,15 +441,29 @@
       ctx.stroke();
     }
 
+    const MAX_DT = 0.05;
+    let rafId = 0;
+
     function loop(timestamp) {
       if (!lastTime) lastTime = timestamp;
-      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      const rawDt = (timestamp - lastTime) / 1000;
+      const dt = Math.min(MAX_DT, Math.max(0, rawDt));
       lastTime = timestamp;
 
       update(dt);
       draw();
-      requestAnimationFrame(loop);
+      rafId = requestAnimationFrame(loop);
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        lastTime = 0;
+      } else {
+        lastTime = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+    });
 
     window.addEventListener("keydown", (e) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
@@ -482,7 +507,7 @@
     playAgainBtn.addEventListener("click", resetGame);
 
     resetGame();
-    requestAnimationFrame(loop);
+    rafId = requestAnimationFrame(loop);
   </script>
 </body>
 </html>
